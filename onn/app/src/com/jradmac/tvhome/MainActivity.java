@@ -136,6 +136,8 @@ public class MainActivity extends Activity {
       s.setUserAgentString(DESKTOP_UA);
       CookieManager.getInstance().setAcceptThirdPartyCookies(svc, true);
       svc.setWebChromeClient(new WebChromeClient() {
+        // Sites like Apple Music ask "Leave this page?" when we close them; always leave, no dialog on the TV.
+        @Override public boolean onJsBeforeUnload(WebView v, String url, String msg, android.webkit.JsResult r) { r.confirm(); return true; }
         @Override public void onPermissionRequest(PermissionRequest r) {
           // Lets DRM music/video (Widevine) play; nothing else is granted.
           java.util.ArrayList<String> ok = new java.util.ArrayList<>();
@@ -159,6 +161,7 @@ public class MainActivity extends Activity {
 
   void closeService() {
     if (svc == null) return;
+    svc.evaluateJavascript("window.onbeforeunload=null", null);
     svc.loadUrl("about:blank");
     svc.setVisibility(View.GONE);
     web.requestFocus();
@@ -246,7 +249,7 @@ public class MainActivity extends Activity {
       try { getPackageManager().getPackageInfo(pkg, 0); return true; } catch (Exception e) { return false; }
     }
     @JavascriptInterface public void reload() { ui.post(MainActivity.this::load); }
-    @JavascriptInterface public String version() { return "3"; }
+    @JavascriptInterface public String version() { return "4"; }
     @JavascriptInterface public void openService(String url) { ui.post(() -> MainActivity.this.openService(url)); }
     @JavascriptInterface public void closeService() { ui.post(MainActivity.this::closeService); }
   }
