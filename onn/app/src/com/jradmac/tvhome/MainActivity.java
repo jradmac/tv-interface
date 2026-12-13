@@ -13,7 +13,10 @@ import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.widget.FrameLayout;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -31,6 +34,9 @@ public class MainActivity extends Activity {
   static final String DEFAULT_URL = "http://192.168.0.207/tv/";
   static final int PAGE_WIDTH = 1920;   // the TV page is laid out for a 1920-wide screen, like the Chromebox kiosk
   WebView web;
+  WebView svc;          // second view for web services (Apple Music, Chrome, Claude, School...), driven by the box over CDP
+  FrameLayout root;
+  static final String DESKTOP_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
   SharedPreferences prefs;
   final Handler ui = new Handler(Looper.getMainLooper());
   boolean showingFallback = false;
@@ -76,9 +82,14 @@ public class MainActivity extends Activity {
       }
     });
     web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-    setContentView(web);
+    root = new FrameLayout(this);
+    root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+    setContentView(root);
+    CookieManager.getInstance().setAcceptCookie(true);
+    CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
     takeUrl(getIntent());
     load();
+    handleService(getIntent());
   }
 
   void fixViewport() {
@@ -99,8 +110,66 @@ public class MainActivity extends Activity {
     web.loadUrl(prefs.getString("url", DEFAULT_URL));
   }
 
+  /** Box asks (via am start --es open URL / --ez close true) to show or hide a web service over the TV page. */
+  boolean handleService(Intent i) {
+    if (i == null) return false;
+    String open = i.getStringExtra("open");
+    if (open != null && open.startsWith("http")) { openService(open); return true; }
+    if (i.getBooleanExtra("close", false)) { closeService(); return true; }
+    return false;
+  }
+
+  void openService(String url) {
+    if (svc == null) {
+      svc = new WebView(this);
+      svc.setBackgroundColor(Color.BLACK);
+      WebSettings s = svc.getSettings();
+      s.setJavaScriptEnabled(true);
+      s.setDomStorageEnabled(true);
+      s.setDatabaseEnabled(true);
+      s.setMediaPlaybackRequiresUserGesture(false);
+      s.setUseWideViewPort(true);
+      s.setLoadWithOverviewMode(true);
+      s.setSupportMultipleWindows(false);
+      s.setJavaScriptCanOpenWindowsAutomatically(true);
+      s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+      s.setUserAgentString(DESKTOP_UA);
+      CookieManager.getInstance().setAcceptThirdPartyCookies(svc, true);
+      svc.setWebChromeClient(new WebChromeClient() {
+        @Override public void onPermissionRequest(PermissionRequest r) {
+          // Lets DRM music/video (Widevine) play; nothing else is granted.
+          java.util.ArrayList<String> ok = new java.util.ArrayList<>();
+          for (String res : r.getResources()) if (PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID.equals(res)) ok.add(res);
+          if (ok.isEmpty()) r.deny(); else r.grant(ok.toArray(new String[0]));
+        }
+      });
+      svc.setWebViewClient(new WebViewClient() {
+        @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+          String sc = req.getUrl().getScheme();
+          return !("http".equals(sc) || "https".equals(sc));   // ignore app links (intent:, market:) instead of leaving
+        }
+      });
+      root.addView(svc, new FrameLayout.LayoutParams(-1, -1));
+    }
+    svc.setVisibility(View.VISIBLE);
+    svc.onResume();
+    svc.loadUrl(url);
+    svc.requestFocus();
+  }
+
+  void closeService() {
+    if (svc == null) return;
+    svc.loadUrl("about:blank");
+    svc.setVisibility(View.GONE);
+    web.requestFocus();
+  }
+
+  boolean serviceShowing() { return svc != null && svc.getVisibility() == View.VISIBLE; }
+
   @Override protected void onNewIntent(Intent i) {
     super.onNewIntent(i);
+    if (handleService(i)) return;
+    if (serviceShowing() && !i.getBooleanExtra("keep", false)) closeService();   // Home pressed: back to the TV page
     if (takeUrl(i) || showingFallback || i.getBooleanExtra("reload", false)) load();
     else web.evaluateJavascript("window.onnHome && window.onnHome()", null);   // Home pressed while already home
   }
@@ -140,6 +209,11 @@ public class MainActivity extends Activity {
   }
 
   @Override public void onBackPressed() {
+    if (serviceShowing()) {
+      if (svc.canGoBack()) svc.goBack();
+      else { closeService(); web.evaluateJavascript("window.onnHome && window.onnHome()", null); }
+      return;
+    }
     // The TV page decides what Back means; it never leaves the home screen.
     web.evaluateJavascript("(function(){try{if(window.onnBack)return window.onnBack();"
       + "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));}catch(e){}})()", null);
@@ -172,6 +246,8 @@ public class MainActivity extends Activity {
       try { getPackageManager().getPackageInfo(pkg, 0); return true; } catch (Exception e) { return false; }
     }
     @JavascriptInterface public void reload() { ui.post(MainActivity.this::load); }
-    @JavascriptInterface public String version() { return "1"; }
+    @JavascriptInterface public String version() { return "3"; }
+    @JavascriptInterface public void openService(String url) { ui.post(() -> MainActivity.this.openService(url)); }
+    @JavascriptInterface public void closeService() { ui.post(MainActivity.this::closeService); }
   }
 }
