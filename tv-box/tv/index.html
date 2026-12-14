@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/tokens.css">
 <link rel="stylesheet" href="tv.css">
+<link rel="stylesheet" href="cards.css">
 <script>
   // Before the first paint: put the saved theme on, and if we're arriving from a space switch, raise the
   // curtain with the new space's name right away, so the reload never shows the new row before the curtain.
@@ -44,7 +45,7 @@
     <div class="status" id="status"><span class="dot"></span><span id="statusText">No remote</span></div>
   </header>
 
-  <main class="stage" id="stage" aria-live="polite"></main>
+  <main class="stage pc-in" id="stage" aria-live="polite"></main>
 
   <section class="caption" id="caption">
     <div class="name" id="capName"></div>
@@ -129,6 +130,7 @@
 <script src="themes.js"></script>
 <script src="sound.js"></script>
 <script src="ambience.js"></script>
+<script src="cards.js"></script>
 <script src="tv.js"></script>
 </body>
 </html>

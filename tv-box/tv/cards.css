@@ -1,0 +1,33 @@
+/* ---------- Polished cards ----------
+   A visual layer only: the slot, spring and carousel motion are untouched.
+   Each card is a little object: deep color, its own oversized artwork, a fine security-print pattern,
+   a soft top-edge highlight, and quiet label/value text. */
+.card.pc{padding:44px 52px 46px;isolation:isolate;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.05),
+    0 1px 2px rgba(20,14,8,.10), 0 10px 22px -12px rgba(20,14,8,.22)}
+.card.pc.lite{box-shadow:inset 0 1px 0 #fff, inset 0 0 0 1px rgba(20,14,8,.06),
+    0 1px 2px rgba(20,14,8,.07), 0 10px 22px -12px rgba(20,14,8,.16)}
+
+/* Artwork, pattern and light, all behind the content. Static, so the GPU paints them once. */
+.pc-art,.pc-pat,.pc-glow{position:absolute;inset:0;pointer-events:none;z-index:-1;border-radius:inherit;overflow:hidden}
+.pc-art svg{position:absolute}
+.pc-pat{opacity:.9}
+.pc-glow{background:radial-gradient(70% 90% at 0% 0%,rgba(255,255,255,.16),transparent 60%)}
+.card.pc.lite .pc-glow{background:radial-gradient(70% 90% at 0% 0%,rgba(255,255,255,.9),transparent 60%)}
+
+/* Layout: brand on top, fields at the bottom. */
+.pc-top{display:flex;justify-content:space-between;align-items:flex-start;position:relative}
+.pc-mark{transform-origin:0 0}
+
+.pc-row{display:flex;justify-content:space-between;align-items:flex-end;position:relative;gap:32px}
+.pc-f{min-width:0}
+.pc-l{display:block;font-size:15px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;opacity:.66;margin-bottom:8px}
+.pc-v{display:block;font-size:28px;font-weight:600;letter-spacing:-.01em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px}
+.card.pc .prog{margin-top:14px}
+
+/* Staggered entrance: on first paint (and after a space switch) the details arrive in order. */
+.pc-in .pc-mark{animation:pcFromL .5s .2s var(--ease) both}
+.pc-in .pc-f:first-child{animation:pcUp .5s .8s var(--ease) both}
+@keyframes pcFromL{from{opacity:0;transform:translateX(-50px)}to{opacity:1;transform:none}}
+@keyframes pcUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.pc-in *{animation:none !important}}

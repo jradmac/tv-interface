@@ -28,6 +28,7 @@
   // ---------- Cards ----------
   const stage = $('stage');
   function cardHTML(s) {
+    if (window.TVCard) return window.TVCard(s);
     const dark = s.fg === '#fff';
     const l = s.line || {};
     const sub = [l.kind, l.left].filter(Boolean).join(' · ');
