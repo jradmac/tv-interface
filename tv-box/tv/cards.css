@@ -4,9 +4,22 @@
    a soft top-edge highlight, and quiet label/value text. */
 .card.pc{padding:44px 52px 46px;isolation:isolate;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.05),
-    0 1px 2px rgba(20,14,8,.10), 0 10px 22px -12px rgba(20,14,8,.22)}
+    0 1px 2px rgba(20,14,8,.10)}
 .card.pc.lite{box-shadow:inset 0 1px 0 #fff, inset 0 0 0 1px rgba(20,14,8,.06),
-    0 1px 2px rgba(20,14,8,.07), 0 10px 22px -12px rgba(20,14,8,.16)}
+    0 1px 2px rgba(20,14,8,.07)}
+
+/* Picture cards: the image is the whole card. */
+.card.pc.pc-pic{padding:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(0,0,0,.06)}
+
+/* Realistic light while swiping. tv.js sets --d on each slot: its distance from center in cards (-2..2).
+   The soft shadow slides opposite to the card and the sheen glides across it, like a real card under one lamp.
+   Both are transforms only, so they stay smooth on the onn. */
+.pc-shadow{position:absolute;left:3%;right:3%;top:8%;bottom:-2%;border-radius:36px;background:rgba(20,14,8,.34);filter:blur(22px);
+  transform:translateX(calc(var(--d,0) * -26px));opacity:.85;pointer-events:none}
+.pc-shine{position:absolute;top:-30%;bottom:-30%;left:-60%;width:220%;pointer-events:none;z-index:2;
+  background:linear-gradient(110deg,transparent 38%,rgba(255,255,255,.04) 44%,rgba(255,255,255,.10) 50%,rgba(255,255,255,.04) 56%,transparent 62%);
+  transform:translateX(calc(var(--d,0) * -22%))}
+@media (prefers-reduced-motion: reduce){.pc-shine,.pc-shadow{transform:none}}
 
 /* Artwork, pattern and light, all behind the content. Static, so the GPU paints them once. */
 .pc-art,.pc-pat,.pc-glow{position:absolute;inset:0;pointer-events:none;z-index:-1;border-radius:inherit;overflow:hidden}

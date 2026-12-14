@@ -52,7 +52,11 @@
     learningsuite: () => `<div style="position:absolute;inset:0;background:radial-gradient(60% 90% at 100% 0%,rgba(120,180,255,.35),transparent 70%)"></div>` + big('learningsuite', '#fff', 600, 470, -40, -8, .14),
   };
 
+  // Cards that are just Jared's picture: nothing else on them.
+  const PIC = { netflix: 1, youtube: 1, prime: 1, disney: 1, applemusic: 1, spotify: 1 };
+  const LIGHT = '<div class="pc-shine"></div>';
   window.TVCard = function (s) {
+    if (PIC[s.k]) return `<div class="pc-shadow"></div><div class="card pc pc-pic" style="background:#111 url(${window.TV_ART || "art/"}${s.k}.webp) center/cover no-repeat">${LIGHT}<div class="shade"></div></div>`;
     const dark = lum((s.fg || '').slice(0, 7)) < 0.5 ? false : true;          // light text = dark card
     const l = s.line || {};
     const sub = [l.kind, l.left].filter(Boolean).join(' · ');
@@ -62,12 +66,12 @@
       : '';
     const art = s.art ? '' : (ART[s.k] || (() => ''))(s);
     const pat = s.art ? '' : guilloche(dark ? '#fff' : '#000', dark ? 0.07 : 0.05, 640, 250);
-    return `<div class="card pc${dark ? '' : ' lite'}" style="background:${s.bg};color:${s.fg}">
+    return `<div class="pc-shadow"></div><div class="card pc${dark ? '' : ' lite'}" style="background:${s.bg};color:${s.fg}">
       <div class="pc-art">${art}</div><div class="pc-pat">${pat}</div><div class="pc-glow"></div>
       <div class="pc-top"><div class="pc-mark" style="zoom:${s.k === 'prime' ? 1.6 : .8}">${s.mark()}</div></div>
       <div class="pc-row">
         <div class="pc-f"><span class="pc-l">${label}</span><span class="pc-v">${l.title || s.tag || ''}</span>${prog}</div>
       </div>
-      <div class="shade"></div></div>`;
+      ${LIGHT}<div class="shade"></div></div>`;
   };
 })();

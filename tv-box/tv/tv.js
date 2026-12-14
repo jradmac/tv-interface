@@ -72,6 +72,7 @@
       const x = sg * (820 * near + 480 * far);
       const sc = 1 - 0.44 * near - 0.16 * far;
       el.style.transform = `translate3d(${x}px,0,0) scale(${sc})`;
+      el.style.setProperty('--d', d.toFixed(3));
       el.style.opacity = 1 - 0.5 * near - 0.4 * far;
       el.style.zIndex = 100 - Math.round(a * 10);
       shades[i].style.opacity = Math.min(a, 1.4) * 0.38;
